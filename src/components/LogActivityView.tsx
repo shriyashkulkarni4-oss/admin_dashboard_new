@@ -1,0 +1,251 @@
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import { Button } from "./ui/button";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Badge } from "./ui/badge";
+import { Checkbox } from "./ui/checkbox";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { Calendar, DollarSign, Users as UsersIcon, CheckCircle2 } from "lucide-react";
+
+// Mock data
+const mockMembers = [
+  "Sita Devi", "Lakshmi Reddy", "Radha Krishna", "Anjali Sharma", 
+  "Priya Patel", "Meera Gupta", "Kavita Singh", "Sunita Rao"
+];
+
+const recentTransactions = [
+  { id: 1, member: "Sita Devi", type: "Savings", amount: "₹500", date: "2025-11-05", status: "Immutable" },
+  { id: 2, member: "Lakshmi Reddy", type: "Loan Repayment", amount: "₹1,200", date: "2025-11-05", status: "Immutable" },
+  { id: 3, member: "Radha Krishna", type: "Savings", amount: "₹800", date: "2025-11-04", status: "Immutable" },
+  { id: 4, member: "Anjali Sharma", type: "Loan Disbursed", amount: "₹15,000", date: "2025-11-04", status: "Immutable" },
+  { id: 5, member: "Priya Patel", type: "Loan Repayment", amount: "₹2,500", date: "2025-11-03", status: "Immutable" },
+];
+
+export function LogActivityView() {
+  const [selectedMember, setSelectedMember] = useState("");
+  const [amount, setAmount] = useState("");
+  const [transactionType, setTransactionType] = useState("");
+  const [transactionDate, setTransactionDate] = useState("2025-11-06");
+  const [meetingDate, setMeetingDate] = useState("2025-11-06");
+  const [meetingTopic, setMeetingTopic] = useState("");
+  const [attendance, setAttendance] = useState<Record<string, boolean>>({});
+
+  const handleRecordTransaction = () => {
+    // Transaction recording logic
+    alert(`Transaction recorded: ${selectedMember} - ${transactionType} - ₹${amount}`);
+    setSelectedMember("");
+    setAmount("");
+    setTransactionType("");
+  };
+
+  const handleFinalizeAttendance = () => {
+    const presentCount = Object.values(attendance).filter(Boolean).length;
+    alert(`Attendance finalized for ${meetingDate}: ${presentCount}/${mockMembers.length} members present`);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-gray-900">SHG Activity Logging</h1>
+          <p className="text-gray-600">Record financial transactions and meeting attendance</p>
+        </div>
+        <Button variant="outline" className="border-teal-500 text-teal-700 hover:bg-teal-50">
+          <UsersIcon className="w-4 h-4 mr-2" />
+          Samruddhi Mahila Mandal
+        </Button>
+      </div>
+
+      {/* Main Content Grid */}
+      <div className="grid grid-cols-3 gap-6">
+        {/* Left Column - Logging Forms */}
+        <div className="col-span-2 space-y-6">
+          {/* Financial Entry Card */}
+          <Card className="border-teal-100">
+            <CardHeader className="bg-gradient-to-r from-teal-50 to-blue-50">
+              <div className="flex items-center gap-2">
+                <DollarSign className="w-5 h-5 text-teal-600" />
+                <CardTitle className="text-teal-900">Financial Transaction Entry</CardTitle>
+              </div>
+              <CardDescription>Record savings, loan disbursements, or repayments</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="member">Member Name</Label>
+                  <Select value={selectedMember} onValueChange={setSelectedMember}>
+                    <SelectTrigger id="member">
+                      <SelectValue placeholder="Select member" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {mockMembers.map((member) => (
+                        <SelectItem key={member} value={member}>
+                          {member}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="amount">Amount (₹)</Label>
+                  <Input
+                    id="amount"
+                    type="number"
+                    placeholder="0.00"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="type">Transaction Type</Label>
+                  <Select value={transactionType} onValueChange={setTransactionType}>
+                    <SelectTrigger id="type">
+                      <SelectValue placeholder="Select type" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="savings">Savings</SelectItem>
+                      <SelectItem value="repayment">Loan Repayment</SelectItem>
+                      <SelectItem value="disbursed">Loan Disbursed</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="date">Date</Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={transactionDate}
+                    onChange={(e) => setTransactionDate(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <Button 
+                onClick={handleRecordTransaction}
+                className="w-full bg-teal-600 hover:bg-teal-700"
+              >
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                Record Financial Transaction
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Meeting Attendance Card */}
+          <Card className="border-blue-100">
+            <CardHeader className="bg-gradient-to-r from-blue-50 to-teal-50">
+              <div className="flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-blue-600" />
+                <CardTitle className="text-blue-900">Meeting Attendance</CardTitle>
+              </div>
+              <CardDescription>Log member attendance for group meetings</CardDescription>
+            </CardHeader>
+            <CardContent className="pt-6 space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="meetingDate">Meeting Date</Label>
+                  <Input
+                    id="meetingDate"
+                    type="date"
+                    value={meetingDate}
+                    onChange={(e) => setMeetingDate(e.target.value)}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="topic">Meeting Topic</Label>
+                  <Input
+                    id="topic"
+                    placeholder="e.g., Monthly Review"
+                    value={meetingTopic}
+                    onChange={(e) => setMeetingTopic(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Attendance Table */}
+              <div className="border rounded-lg">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Member Name</TableHead>
+                      <TableHead className="text-right">Present</TableHead>
+                      <TableHead className="text-right">Absent</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {mockMembers.map((member) => (
+                      <TableRow key={member}>
+                        <TableCell>{member}</TableCell>
+                        <TableCell className="text-right">
+                          <Checkbox
+                            checked={attendance[member] === true}
+                            onCheckedChange={(checked) =>
+                              setAttendance({ ...attendance, [member]: checked === true })
+                            }
+                          />
+                        </TableCell>
+                        <TableCell className="text-right">
+                          <Checkbox
+                            checked={attendance[member] === false}
+                            onCheckedChange={(checked) =>
+                              setAttendance({ ...attendance, [member]: checked ? false : undefined })
+                            }
+                          />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <Button 
+                onClick={handleFinalizeAttendance}
+                className="w-full bg-blue-600 hover:bg-blue-700"
+              >
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                Finalize Attendance Log
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Right Column - Recent Activity */}
+        <div className="col-span-1">
+          <Card className="sticky top-6">
+            <CardHeader>
+              <CardTitle>Recent Activity</CardTitle>
+              <CardDescription>Last 5 recorded transactions</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                {recentTransactions.map((txn) => (
+                  <div key={txn.id} className="pb-4 border-b last:border-0">
+                    <div className="flex items-start justify-between mb-2">
+                      <div>
+                        <p className="text-sm text-gray-900">{txn.member}</p>
+                        <p className="text-xs text-gray-500">{txn.type}</p>
+                      </div>
+                      <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200">
+                        {txn.status}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-teal-700">{txn.amount}</span>
+                      <span className="text-gray-500">{txn.date}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
