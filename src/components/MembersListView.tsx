@@ -23,7 +23,7 @@ const mockMembers = [
   },
   { 
     id: 2, 
-    name: "Lakshmi Reddy", 
+    name: "Lakshmi Kulkarni", 
     trustScore: 88, 
     totalSavings: 22000, 
     outstandingLoan: 0, 
