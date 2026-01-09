@@ -254,7 +254,7 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      setIsLoadingAuth(false);
+      setIsLoadingAuth(true);
     });
     return () => unsubscribe();
   }, []);
