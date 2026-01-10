@@ -11,7 +11,7 @@
 // // //   const [activeView, setActiveView] = useState("dashboard");
 // // //   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
 //PARTHBKULKARNI
-///////////////////////////////////SHRIYASHKULKARNI
+////////////////////////////////AAYUSH
 //EXLEADER
 
 //SHRIYASHKULKARNI
@@ -147,7 +147,7 @@
 //   // Application States (unchanged)
 //   const [activeView, setActiveView] = useState("dashboard");
 //   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
-//////////////////////////////////////////////////////////////////////////////////////////////Parth
+////////////////////
 //   // 🛑 2. FIREBASE SESSION CHECK
 //   useEffect(() => {
 //     // This listener checks the local token immediately and runs on login/logout
@@ -258,7 +258,7 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      setIsLoadingAuth(true);
+      setIsLoadingAuth(false);
     });
     return () => unsubscribe();
   }, []);
