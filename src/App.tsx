@@ -239,7 +239,7 @@ import { onAuthStateChanged, signOut, User } from "firebase/auth";
 
 import {LoginPage } from "./components/loginPage";
 import { Sidebar } from "./components/Sidebar";
-import { SignupPage } from "./components/SignUpPage";
+import  SignupPage  from "./components/SignUpPage";
 import { DashboardView } from "./components/DashboardView";
 import { LogActivityView } from "./components/LogActivityView";
 import { MembersListView } from "./components/MembersListView";
