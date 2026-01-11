@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -22,13 +22,49 @@ import {
   Upload,
   Download
 } from "lucide-react";
+import { useAuth } from "../AuthContext";
+import { doc, DocumentData, getDoc } from "firebase/firestore";
+import { db } from "./firebase";
+import { useMembers } from "../MembersContext";
 
 export function SettingsView() {
+  const {shgId} = useAuth();
   const [emailNotifications, setEmailNotifications] = useState(true);
   const [smsNotifications, setSmsNotifications] = useState(false);
   const [weeklyReports, setWeeklyReports] = useState(true);
   const [twoFactorAuth, setTwoFactorAuth] = useState(false);
+  const [shgName, setShgName] = useState<string>("");
+  const [trueObj, setCreate] = useState<DocumentData>();
+  const [adminObj,setAdmin] = useState<DocumentData>();
+  const {members} = useMembers();
+  useEffect(() => {
+        if (!shgId) return;
+        const fetchShg = async () => {
+              const snap = await getDoc(doc(db, "ShgGroups", shgId));
+              if (snap.exists()) {
+                setShgName(snap.data().groupName);
+                setCreate(snap.data());
+              }
+            };
+        
+        fetchShg();
 
+  },[shgId]);
+
+  useEffect(() => {
+  if (!trueObj?.createdBy) return;
+
+  const fetchAdminDetails = async () => {
+    const snap = await getDoc(
+      doc(db, "users", trueObj.createdBy)
+    );
+    if (snap.exists()) {
+      setAdmin(snap.data());
+    }
+  };
+
+  fetchAdminDetails();
+}, [trueObj?.createdBy]);
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -73,23 +109,23 @@ export function SettingsView() {
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="shg-name">SHG Name</Label>
-                  <Input id="shg-name" defaultValue="Women's Empowerment Collective" />
+                  <Input id="shg-name" defaultValue={trueObj?.groupName} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="shg-id">Registration ID</Label>
-                  <Input id="shg-id" defaultValue="SHG-2024-001" disabled />
+                  <Input id="shg-id" defaultValue={shgId!} disabled />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="formed-date">Formation Date</Label>
-                  <Input id="formed-date" type="date" defaultValue="2024-01-15" />
+                  <Input id="formed-date" type="string" defaultValue={trueObj?.createdAt.toDate().toLocaleDateString()} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="member-count">Total Members</Label>
-                  <Input id="member-count" type="number" defaultValue="40" />
+                  <Input id="member-count" type="number" defaultValue={members.length} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="location">Location</Label>
-                  <Input id="location" defaultValue="Mumbai, Maharashtra" />
+                  <Input id="location" defaultValue="Maharashtra" />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="bank">Linked Bank Account</Label>
@@ -152,29 +188,21 @@ export function SettingsView() {
               <div className="grid grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="full-name">Full Name</Label>
-                  <Input id="full-name" defaultValue="Rajesh Kumar" />
+                  <Input id="full-name" defaultValue= {adminObj?.name}/>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="email">Email Address</Label>
-                  <Input id="email" type="email" defaultValue="rajesh.kumar@shg.org" />
+                  <Input id="email" type="email" defaultValue={adminObj?.email} />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="phone">Phone Number</Label>
-                  <Input id="phone" type="tel" defaultValue="+91 98765 43210" />
+                  <Label htmlFor="phone">Admin ID</Label>
+                  <Input id="phone" type="tel" defaultValue= {trueObj?.createdBy} />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="role">Role</Label>
-                  <Select defaultValue="leader">
-                    <SelectTrigger id="role">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="leader">Group Leader</SelectItem>
-                      <SelectItem value="treasurer">Treasurer</SelectItem>
-                      <SelectItem value="secretary">Secretary</SelectItem>
-                      <SelectItem value="member">Member</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Input defaultValue="Admin" disabled>
+                  
+                  </Input>
                 </div>
               </div>
 

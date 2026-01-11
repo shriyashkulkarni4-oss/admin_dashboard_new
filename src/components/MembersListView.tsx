@@ -1,4 +1,4 @@
-import { useState } from "react";
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -7,120 +7,24 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Search, Eye, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { Avatar, AvatarFallback } from "./ui/avatar";
+import { useEffect, useState } from "react";
+import { collection, getDocs } from "firebase/firestore";
+import { db } from "./firebase"; // adjust path if needed
+import { useAuth } from "../AuthContext";
 
-// Mock member data
-const mockMembers = [
-  { 
-    id: 1, 
-    name: "Sita Devi", 
-    trustScore: 92, 
-    totalSavings: 18500, 
-    outstandingLoan: 8200, 
-    attendance: 93, 
-    memberSince: "Jan 2024",
-    status: "Active",
-    trend: "up"
-  },
-  { 
-    id: 2, 
-    name: "Lakshmi Kulkarni", 
-    trustScore: 88, 
-    totalSavings: 22000, 
-    outstandingLoan: 0, 
-    attendance: 96, 
-    memberSince: "Jan 2024",
-    status: "Active",
-    trend: "up"
-  },
-  { 
-    id: 3, 
-    name: "Radha Krishna", 
-    trustScore: 95, 
-    totalSavings: 31500, 
-    outstandingLoan: 12000, 
-    attendance: 98, 
-    memberSince: "Feb 2024",
-    status: "Active",
-    trend: "up"
-  },
-  { 
-    id: 4, 
-    name: "Anjali Sharma", 
-    trustScore: 85, 
-    totalSavings: 16000, 
-    outstandingLoan: 15000, 
-    attendance: 89, 
-    memberSince: "Mar 2024",
-    status: "Active",
-    trend: "stable"
-  },
-  { 
-    id: 5, 
-    name: "Priya Patel", 
-    trustScore: 90, 
-    totalSavings: 24500, 
-    outstandingLoan: 5000, 
-    attendance: 94, 
-    memberSince: "Jan 2024",
-    status: "Active",
-    trend: "up"
-  },
-  { 
-    id: 6, 
-    name: "Meera Gupta", 
-    trustScore: 78, 
-    totalSavings: 13000, 
-    outstandingLoan: 18000, 
-    attendance: 82, 
-    memberSince: "Apr 2024",
-    status: "Active",
-    trend: "down"
-  },
-  { 
-    id: 7, 
-    name: "Kavita Singh", 
-    trustScore: 91, 
-    totalSavings: 27000, 
-    outstandingLoan: 10000, 
-    attendance: 95, 
-    memberSince: "Feb 2024",
-    status: "Active",
-    trend: "up"
-  },
-  { 
-    id: 8, 
-    name: "Sunita Rao", 
-    trustScore: 87, 
-    totalSavings: 19500, 
-    outstandingLoan: 6500, 
-    attendance: 91, 
-    memberSince: "Jan 2024",
-    status: "Active",
-    trend: "stable"
-  },
-  { 
-    id: 9, 
-    name: "Deepa Nair", 
-    trustScore: 93, 
-    totalSavings: 28000, 
-    outstandingLoan: 0, 
-    attendance: 97, 
-    memberSince: "Mar 2024",
-    status: "Active",
-    trend: "up"
-  },
-  { 
-    id: 10, 
-    name: "Rekha Desai", 
-    trustScore: 82, 
-    totalSavings: 15500, 
-    outstandingLoan: 20000, 
-    attendance: 86, 
-    memberSince: "May 2024",
-    status: "Active",
-    trend: "stable"
-  },
-];
+interface Member {
+  id: string;          // Firestore doc id (uid)
+  name: string;
+  role: string;
+  joinedAt: string;
+
+  trustScore: number;
+  totalSavings: number;
+  outstandingLoan: number;
+  attendance: number;
+  trend: "up" | "down" | "stable";
+  status: string;
+}
 
 interface MembersListViewProps {
   onSelectMember: (memberId: number) => void;
@@ -131,11 +35,64 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
   const [filterStatus, setFilterStatus] = useState("all");
   const [sortBy, setSortBy] = useState("name");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const { shgId } = useAuth();
+
+
+  const [members, setMembers] = useState<Member[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+  if (!shgId) return;
+
+  const fetchMembers = async () => {
+    try {
+      const membersRef = collection(db, "ShgGroups", shgId, "members");
+      const snapshot = await getDocs(membersRef);
+
+      const list: Member[] = snapshot.docs.map((doc) => {
+        const data = doc.data();
+
+        return {
+          id: doc.id,
+          name: data.name ?? "Unknown",
+          role: data.role ?? "member",
+          joinedAt: data.joinedAt
+            ? data.joinedAt.toDate().toLocaleDateString()
+            : "N/A",
+
+          // 🔒 temporary placeholders
+          trustScore: data.trustScore ?? 0,
+          totalSavings: 0,
+          outstandingLoan: 0,
+          attendance: 0,
+          trend: "stable",
+          status: "Active"
+        };
+      });
+
+      setMembers(list);
+    } catch (err) {
+      console.error("Failed to fetch members:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchMembers();
+}, [shgId]);
 
   const getInitials = (name: string) => {
     return name.split(" ").map(n => n[0]).join("").toUpperCase();
   };
-
+  const goodTrustScore = () =>{
+    let i = 0;
+    for(let j = 0 ; j < members.length; j++){
+      if(members[j].trustScore >= 85){
+        i++;
+      }
+    }
+    return i;
+  }
   const getTrustScoreColor = (score: number) => {
     if (score >= 90) return "text-green-700 bg-green-100 border-green-200";
     if (score >= 80) return "text-blue-700 bg-blue-100 border-blue-200";
@@ -144,7 +101,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
   };
 
   // Filter and sort members
-  let filteredMembers = mockMembers.filter(member => {
+  let filteredMembers = members.filter(member => {
     const matchesSearch = member.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = filterStatus === "all" || member.status.toLowerCase() === filterStatus;
     return matchesSearch && matchesStatus;
@@ -183,7 +140,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
       setSortOrder("desc");
     }
   };
-
+  
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -202,27 +159,27 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">Total Members</p>
-            <p className="text-3xl text-gray-900 mt-1">40</p>
+            <p className="text-3xl text-gray-900 mt-1">{members.length}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">High Performers</p>
-            <p className="text-3xl text-green-700 mt-1">30</p>
+            <p className="text-3xl text-green-700 mt-1">{goodTrustScore()}</p>
             <p className="text-xs text-gray-500 mt-1">Score {'>'} 85</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">Needs Attention</p>
-            <p className="text-3xl text-amber-700 mt-1">8</p>
+            <p className="text-3xl text-amber-700 mt-1">{members.length- goodTrustScore()}</p>
             <p className="text-xs text-gray-500 mt-1">Score {'<'} 80</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">Avg Attendance</p>
-            <p className="text-3xl text-blue-700 mt-1">92%</p>
+            <p className="text-3xl text-blue-700 mt-1">Null</p>
           </CardContent>
         </Card>
       </div>
@@ -328,7 +285,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                       </Avatar>
                       <div>
                         <p className="text-gray-900">{member.name}</p>
-                        <p className="text-xs text-gray-500">Since {member.memberSince}</p>
+                        <p className="text-xs text-gray-500">Since {member.joinedAt}</p>
                       </div>
                     </div>
                   </TableCell>
@@ -367,7 +324,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => onSelectMember(member.id)}
+                      onClick={() => onSelectMember(Number(member.id))}
                       className="border-teal-500 text-teal-700 hover:bg-teal-50"
                     >
                       <Eye className="w-4 h-4 mr-1" />

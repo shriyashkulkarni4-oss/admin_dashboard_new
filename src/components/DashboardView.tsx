@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/
 import { Badge } from "./ui/badge";
 import { TrendingUp, TrendingDown, Users, DollarSign, Wallet, Activity } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart } from "recharts";
+import { useMembers } from "../MembersContext";
 
 // Mock data for charts
 const monthlyTransactionsData = [
@@ -54,6 +55,7 @@ const loanRepaymentData = [
 ];
 
 export function DashboardView() {
+  const { members} = useMembers();
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -69,7 +71,7 @@ export function DashboardView() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Total Members</p>
-                <p className="text-3xl text-teal-700 mt-1">40</p>
+                <p className="text-3xl text-teal-700 mt-1">{members.length}</p>
                 <div className="flex items-center gap-1 mt-2">
                   <TrendingUp className="w-4 h-4 text-green-600" />
                   <span className="text-xs text-green-600">+5 this month</span>

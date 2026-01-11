@@ -246,22 +246,85 @@ import { MembersListView } from "./components/MembersListView";
 import { MemberProfileView } from "./components/MemberProfileView";
 import { ReportsView } from "./components/ReportsView";
 import { SettingsView } from "./components/SettingsView";
-
+import { AuthContext, AuthData } from "./AuthContext";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { db } from "./components/firebase";
+import { Member, MembersContext, } from "./MembersContext";
 export default function App() {
-  const [user, setUser] = useState<User | null>(null);
+  // const [user, setUser] = useState<User | null>(null);
+  const [authData, setAuthData] = useState<AuthData | null>(null);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+
   const [authView, setAuthView] = useState<"login" | "signup">("login");
 
   const [activeView, setActiveView] = useState("dashboard");
   const [selectedMemberId, setSelectedMemberId] = useState<number | null>(null);
  ////HHIII
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
-      setUser(currentUser);
+  const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+    if (!firebaseUser) {
+      setAuthData(null);
       setIsLoadingAuth(false);
+      return;
+    }
+
+    const uid = firebaseUser.uid;
+
+    // 🔥 fetch Firestore user profile
+    const snap = await getDoc(doc(db, "users", uid));
+    if (!snap.exists()) {
+      setAuthData(null);
+      setIsLoadingAuth(false);
+      return;
+    }
+
+    const { role, shgId } = snap.data();
+
+    setAuthData({
+      uid,
+      role,
+      shgId: shgId ?? null
     });
-    return () => unsubscribe();
-  }, []);
+
+    setIsLoadingAuth(false);
+  });
+
+  return () => unsubscribe();
+}, []);
+
+  const [members, setMembers] = useState<Member[]>([]);
+const [membersLoading, setMembersLoading] = useState(true);
+
+useEffect(() => {
+  if (!authData?.shgId) return;
+
+  const fetchMembers = async () => {
+    const snap = await getDocs(
+      collection(db, "ShgGroups", authData!.shgId!, "members")
+    );
+
+    const list:  Member[] = snap.docs.map((doc) => ({
+      id: doc.id,
+      name: doc.data().name ?? "Unknown",
+      role: doc.data().role ?? "member",
+      joinedAt: doc.data().joinedAt
+        ? doc.data().joinedAt.toDate().toLocaleDateString()
+        : "N/A",
+
+      trustScore: 0,
+      totalSavings: 0,
+      outstandingLoan: 0,
+      attendance: 0,
+      trend: "stable",
+      status: "Active"
+    }));
+
+    setMembers(list);
+    setMembersLoading(false);
+  };
+
+  fetchMembers();
+}, [authData?.shgId]);
 
   const handleLogout = async () => {
     try {
@@ -296,18 +359,19 @@ export default function App() {
     }
   };
 
-  if (isLoadingAuth) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-100">
-        <p className="text-lg font-semibold text-gray-700">Loading Session...</p>
-      </div>
-    );
-  }
 
-  if (!user) {
+  if (isLoadingAuth) {
+  return (
+    <div className="min-h-screen flex items-center justify-center">
+      Loading Session...
+    </div>
+  );
+}
+
+if (!authData) {
   return authView === "login" ? (
     <LoginPage
-      onLoginSuccess={() => {}}
+      onLoginSuccess={setAuthData}
       onShowSignup={() => setAuthView("signup")}
     />
   ) : (
@@ -318,15 +382,18 @@ export default function App() {
   );
 }
 
-
-  return (
+    return (
+    <AuthContext.Provider value={authData}>
+  <MembersContext.Provider value={{ members, loading: membersLoading }}>
     <div className="min-h-screen bg-gray-50">
       <Sidebar
-        activeView={activeView}
-        onNavigate={setActiveView}
-        onLogout={handleLogout}
-      />
+          activeView={activeView}
+          onNavigate={setActiveView}
+          onLogout={handleLogout}
+        />
       <main className="ml-64 p-8">{renderView()}</main>
     </div>
+  </MembersContext.Provider>
+</AuthContext.Provider>
   );
 }

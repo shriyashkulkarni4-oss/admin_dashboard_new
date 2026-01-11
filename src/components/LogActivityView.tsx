@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -8,12 +8,15 @@ import { Badge } from "./ui/badge";
 import { Checkbox } from "./ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
 import { Calendar, DollarSign, Users as UsersIcon, CheckCircle2 } from "lucide-react";
+import { useAuth } from "../AuthContext";
+import { collection, doc, getDoc, getDocs } from "firebase/firestore";
+import { db } from "./firebase";
 
 // Mock data
-const mockMembers = [
-  "Sita Devi", "Lakshmi Reddy", "Radha Krishna", "Anjali Sharma", 
-  "Priya Patel", "Meera Gupta", "Kavita Singh", "Sunita Rao"
-];
+// const mockMembers = [
+//   "Sita Devi", "Lakshmi Reddy", "Radha Krishna", "Anjali Sharma", 
+//   "Priya Patel", "Meera Gupta", "Kavita Singh", "Sunita Rao"
+// ];
 
 const recentTransactions = [
   { id: 1, member: "Sita Devi", type: "Savings", amount: "₹500", date: "2025-11-05", status: "Immutable" },
@@ -31,6 +34,32 @@ export function LogActivityView() {
   const [meetingDate, setMeetingDate] = useState("2025-11-06");
   const [meetingTopic, setMeetingTopic] = useState("");
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
+  const { shgId } = useAuth();
+  const [members, setMembers] = useState<string[]>([]);
+  const [shgName, setShgName] = useState<string>("");
+  
+    useEffect(() => {
+      if (!shgId) return;
+      const fetchShg = async () => {
+            const snap = await getDoc(doc(db, "ShgGroups", shgId));
+            if (snap.exists()) {
+              setShgName(snap.data().groupName);
+            }
+          };
+      
+      fetchShg();
+      const fetchMembers = async () => {
+        const snap = await getDocs(
+          collection(db, "ShgGroups", shgId, "members")
+        );
+
+        setMembers(
+          snap.docs.map(doc => doc.data().name)
+        );
+      };
+
+      fetchMembers();
+    }, [shgId]);
 
   const handleRecordTransaction = () => {
     // Transaction recording logic
@@ -42,7 +71,7 @@ export function LogActivityView() {
 
   const handleFinalizeAttendance = () => {
     const presentCount = Object.values(attendance).filter(Boolean).length;
-    alert(`Attendance finalized for ${meetingDate}: ${presentCount}/${mockMembers.length} members present`);
+    alert(`Attendance finalized for ${meetingDate}: ${presentCount}/${members.length} members present`);
   };
 
   return (
@@ -55,7 +84,7 @@ export function LogActivityView() {
         </div>
         <Button variant="outline" className="border-teal-500 text-teal-700 hover:bg-teal-50">
           <UsersIcon className="w-4 h-4 mr-2" />
-          Samruddhi Mahila Mandal
+          {shgName}
         </Button>
       </div>
 
@@ -81,7 +110,7 @@ export function LogActivityView() {
                       <SelectValue placeholder="Select member" />
                     </SelectTrigger>
                     <SelectContent>
-                      {mockMembers.map((member) => (
+                      {members.map((member) => (
                         <SelectItem key={member} value={member}>
                           {member}
                         </SelectItem>
@@ -179,13 +208,13 @@ export function LogActivityView() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {mockMembers.map((member) => (
+                    {members.map((member) => (
                       <TableRow key={member}>
                         <TableCell>{member}</TableCell>
                         <TableCell className="text-right">
                           <Checkbox
                             checked={attendance[member] === true}
-                            onCheckedChange={(checked) =>
+                            onCheckedChange={(checked: boolean) =>
                               setAttendance({ ...attendance, [member]: checked === true })
                             }
                           />
@@ -193,8 +222,8 @@ export function LogActivityView() {
                         <TableCell className="text-right">
                           <Checkbox
                             checked={attendance[member] === false}
-                            onCheckedChange={(checked) =>
-                              setAttendance({ ...attendance, [member]: checked ? false : undefined })
+                            onCheckedChange={(checked: boolean) =>
+                              setAttendance({ ...attendance, [member]: checked ? false : true })
                             }
                           />
                         </TableCell>

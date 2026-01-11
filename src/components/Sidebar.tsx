@@ -1,5 +1,9 @@
 import { Home, Activity, Users, FileText, Settings, LogOut } from "lucide-react";
 import { cn } from "./ui/utils";
+import { useAuth } from "../AuthContext";
+import { useEffect, useState } from "react";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "../components/firebase";
 
 interface SidebarProps {
   activeView: string;
@@ -8,6 +12,24 @@ interface SidebarProps {
 }
 
 export function Sidebar({ activeView, onNavigate, onLogout }: SidebarProps) {
+  const { role, shgId } = useAuth();
+
+  const [shgName, setShgName] = useState<string>("");
+
+  // ✅ Firestore fetch inside useEffect
+  useEffect(() => {
+    if (!shgId) return;
+
+    const fetchShg = async () => {
+      const snap = await getDoc(doc(db, "ShgGroups", shgId));
+      if (snap.exists()) {
+        setShgName(snap.data().groupName);
+      }
+    };
+
+    fetchShg();
+  }, [shgId]);
+
   const menuItems = [
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "log-activity", label: "Log Activity", icon: Activity },
@@ -68,7 +90,7 @@ export function Sidebar({ activeView, onNavigate, onLogout }: SidebarProps) {
       <div className="absolute bottom-6 left-4 right-4">
         <div className="bg-white rounded-lg p-4 border border-gray-200">
           <p className="text-xs text-gray-600 mb-2">Active SHG Group</p>
-          <p className="text-teal-700">Samruddhi Mahila Mandal</p>
+          <p className="text-teal-700">{shgName || "Loading..."}</p>
           <button className="text-xs text-blue-600 mt-2 hover:underline">
             Switch Group
           </button>
