@@ -1,4 +1,3 @@
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -13,21 +12,21 @@ import { db } from "./firebase"; // adjust path if needed
 import { useAuth } from "../AuthContext";
 
 interface Member {
-  id: string;          // Firestore doc id (uid)
+  id: string;
   name: string;
-  role: string;
-  joinedAt: string;
-
   trustScore: number;
-  totalSavings: number;
-  outstandingLoan: number;
-  attendance: number;
-  trend: "up" | "down" | "stable";
-  status: string;
+  status?: string;
+  activeLoanId?: string | null;
+
+  // TEMP display-safe fields
+  totalSavings?: number;
+  outstandingLoan?: number;
+  attendance?: number;
 }
 
+
 interface MembersListViewProps {
-  onSelectMember: (memberId: number) => void;
+  onSelectMember: (memberId: string) => void;
 }
 
 export function MembersListView({ onSelectMember }: MembersListViewProps) {
@@ -53,21 +52,19 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
         const data = doc.data();
 
         return {
-          id: doc.id,
-          name: data.name ?? "Unknown",
-          role: data.role ?? "member",
-          joinedAt: data.joinedAt
-            ? data.joinedAt.toDate().toLocaleDateString()
-            : "N/A",
+  id: doc.id,
+  name: data.name ?? "Unknown",
+  trustScore: data.trustScore ?? 0,
+  status: data.status ?? "ACTIVE",
+  activeLoanId: data.activeLoanId ?? null,
 
-          // 🔒 temporary placeholders
-          trustScore: data.trustScore ?? 0,
-          totalSavings: 0,
-          outstandingLoan: 0,
-          attendance: 0,
-          trend: "stable",
-          status: "Active"
-        };
+  // ✅ SAFE DEFAULTS (VERY IMPORTANT)
+  totalSavings: 0,
+  outstandingLoan: data.activeLoanId ? 1 : 0, // just for UI
+  attendance: 0
+};
+
+
       });
 
       setMembers(list);
@@ -295,14 +292,16 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right text-gray-900">
-                    ₹{member.totalSavings.toLocaleString()}
+                    ₹{(member.totalSavings ?? 0).toLocaleString()}
+
                   </TableCell>
                   <TableCell className="text-right">
-                    {member.outstandingLoan === 0 ? (
-                      <span className="text-green-600">None</span>
-                    ) : (
-                      <span className="text-gray-900">₹{member.outstandingLoan.toLocaleString()}</span>
-                    )}
+                    {member.activeLoanId ? (
+  <span className="text-gray-900">Active</span>
+) : (
+  <span className="text-green-600">None</span>
+)}
+
                   </TableCell>
                   <TableCell className="text-center">
                     <span className={
@@ -312,7 +311,8 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                         ? "text-blue-700" 
                         : "text-amber-700"
                     }>
-                      {member.attendance}%
+                      {member.attendance ?? 0}%
+
                     </span>
                   </TableCell>
                   <TableCell>
@@ -321,15 +321,35 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                     {member.trend === "stable" && <Minus className="w-4 h-4 text-gray-400" />}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onSelectMember(Number(member.id))}
-                      className="border-teal-500 text-teal-700 hover:bg-teal-50"
-                    >
-                      <Eye className="w-4 h-4 mr-1" />
-                      View Profile
-                    </Button>
+                    <div className="flex gap-2 justify-end">
+  {member.activeLoanId ? (
+    <Badge className="bg-green-100 text-green-700">
+      Loan Active
+    </Badge>
+  ) : member.trustScore < 60 ? (
+    <Badge className="bg-red-100 text-red-700">
+      Not Eligible
+    </Badge>
+  ) : (
+    <Button
+      size="sm"
+      className="bg-blue-600 text-white"
+      onClick={() => handleCreateLoan(member.id)}
+    >
+      Approve Loan
+    </Button>
+  )}
+
+  <Button
+    variant="outline"
+    size="sm"
+    onClick={() => onSelectMember(Number(member.id))}
+  >
+    <Eye className="w-4 h-4 mr-1" />
+    View
+  </Button>
+</div>
+
                   </TableCell>
                 </TableRow>
               ))}

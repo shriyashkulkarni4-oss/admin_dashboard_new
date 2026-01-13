@@ -233,10 +233,11 @@
 //     </div>
 //   );
 // }
+
 import React, { useState, useEffect } from "react";
 import { auth } from "./components/firebase";
+import { LoanApprovalsView } from "./components/LoanApprovalsView";
 import { onAuthStateChanged, signOut, User } from "firebase/auth";
-
 import {LoginPage } from "./components/loginPage";
 import { Sidebar } from "./components/Sidebar";
 import  SignupPage  from "./components/SignUpPage";
@@ -341,23 +342,26 @@ useEffect(() => {
   };
 
   const renderView = () => {
-    switch (activeView) {
-      case "dashboard":
-        return <DashboardView />;
-      case "log-activity":
-        return <LogActivityView />;
-      case "members":
-        return <MembersListView onSelectMember={handleSelectMember} />;
-      case "member-profile":
-        return <MemberProfileView memberId={selectedMemberId} />; // ✅ FIXED
-      case "reports":
-        return <ReportsView />;
-      case "settings":
-        return <SettingsView />;
-      default:
-        return <DashboardView />;
-    }
-  };
+  switch (activeView) {
+    case "dashboard":
+      return <DashboardView />;
+    case "log-activity":
+      return <LogActivityView />;
+    case "members":
+      return <MembersListView onSelectMember={handleSelectMember} />;
+    case "member-profile":
+      return <MemberProfileView memberId={selectedMemberId} />;
+    case "reports":
+      return <ReportsView />;
+    case "settings":
+      return <SettingsView />;
+    case "loan-approvals":
+      return <LoanApprovalsView />;
+    default:
+      return <DashboardView />;
+  }
+};
+
 
 
   if (isLoadingAuth) {

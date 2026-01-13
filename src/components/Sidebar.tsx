@@ -34,6 +34,7 @@ export function Sidebar({ activeView, onNavigate, onLogout }: SidebarProps) {
     { id: "dashboard", label: "Dashboard", icon: Home },
     { id: "log-activity", label: "Log Activity", icon: Activity },
     { id: "members", label: "Members", icon: Users },
+    { id: "loan-approvals", label: "Loan Approvals", icon: FileText },
     { id: "reports", label: "Reports", icon: FileText },
     { id: "settings", label: "Settings", icon: Settings },
     {id: "logout", label: "Logout", icon: LogOut}
