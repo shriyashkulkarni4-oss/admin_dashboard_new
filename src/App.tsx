@@ -253,6 +253,8 @@ import { AuthContext, AuthData } from "./AuthContext";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "./components/firebase";
 import { Member, MembersContext, } from "./MembersContext";
+import { MonthlyRound } from "./components/pages/MonthlyRound.tsx";
+
 export default function App() {
   // const [user, setUser] = useState<User | null>(null);
   const [authData, setAuthData] = useState<AuthData | null>(null);
@@ -347,6 +349,8 @@ useEffect(() => {
   switch (activeView) {
     case "dashboard":
       return <DashboardView />;
+    case "monthly-round":
+     return <MonthlyRound />;
     case "log-activity":
       return <LogActivityView />;
     case "members":

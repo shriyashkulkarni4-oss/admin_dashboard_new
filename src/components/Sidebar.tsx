@@ -1,9 +1,11 @@
-import { Home, Activity, Users, FileText, Settings, LogOut } from "lucide-react";
+import { Home, Activity, Users, FileText, Settings, LogOut , Wallet } from "lucide-react";
 import { cn } from "./ui/utils";
 import { useAuth } from "../AuthContext";
 import { useEffect, useState } from "react";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../components/firebase";
+//import { Home, Activity, Users, FileText, Settings, LogOut, Wallet } from "lucide-react";
+
 
 interface SidebarProps {
   activeView: string;
@@ -36,6 +38,7 @@ export function Sidebar({ activeView, onNavigate, onLogout }: SidebarProps) {
     { id: "members", label: "Members", icon: Users },
     { id: "loan-approvals", label: "Loan Approvals", icon: FileText },
     { id: "reports", label: "Reports", icon: FileText },
+    { id: "monthly-round", label: "Monthly Round", icon: Wallet },
     { id: "settings", label: "Settings", icon: Settings },
     {id: "logout", label: "Logout", icon: LogOut}
   ];
