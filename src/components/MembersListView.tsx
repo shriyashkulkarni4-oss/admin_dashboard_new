@@ -1,9 +1,28 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "./ui/card";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Badge } from "./ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./ui/table";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "./ui/select";
 import { Search, Eye, TrendingUp, TrendingDown, Minus } from "lucide-react";
 import { Avatar, AvatarFallback } from "./ui/avatar";
 import { useEffect, useState } from "react";
@@ -24,7 +43,6 @@ interface Member {
   attendance?: number;
 }
 
-
 interface MembersListViewProps {
   onSelectMember: (memberId: string) => void;
 }
@@ -36,60 +54,61 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const { shgId } = useAuth();
 
-
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-  if (!shgId) return;
+    if (!shgId) return;
 
-  const fetchMembers = async () => {
-    try {
-      const membersRef = collection(db, "ShgGroups", shgId, "members");
-      const snapshot = await getDocs(membersRef);
+    const fetchMembers = async () => {
+      try {
+        const membersRef = collection(db, "ShgGroups", shgId, "members");
+        const snapshot = await getDocs(membersRef);
 
-      const list: Member[] = snapshot.docs.map((doc) => {
-        const data = doc.data();
+        const list: Member[] = snapshot.docs.map((doc) => {
+          const data = doc.data();
 
-        return {
-  id: doc.id,
-  name: data.name ?? "Unknown",
-  trustScore: data.trustScore ?? 0,
-  status: data.status ?? "ACTIVE",
-  activeLoanId: data.activeLoanId ?? null,
+          return {
+            id: doc.id,
+            name: data.name ?? "Unknown",
+            trustScore: data.trustScore ?? 0,
+            status: data.status ?? "ACTIVE",
+            activeLoanId: data.activeLoanId ?? null,
 
-  // ✅ SAFE DEFAULTS (VERY IMPORTANT)
-  totalSavings: 0,
-  outstandingLoan: data.activeLoanId ? 1 : 0, // just for UI
-  attendance: 0
-};
+            // ✅ SAFE DEFAULTS (VERY IMPORTANT)
+            totalSavings: 0,
+            outstandingLoan: data.activeLoanId ? 1 : 0, // just for UI
+            attendance: 0,
+          };
+        });
 
+        setMembers(list);
+      } catch (err) {
+        console.error("Failed to fetch members:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-      });
-
-      setMembers(list);
-    } catch (err) {
-      console.error("Failed to fetch members:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  fetchMembers();
-}, [shgId]);
+    fetchMembers();
+  }, [shgId]);
 
   const getInitials = (name: string) => {
-    return name.split(" ").map(n => n[0]).join("").toUpperCase();
+    return name
+      .split(" ")
+      .map((n) => n[0])
+      .join("")
+      .toUpperCase();
   };
-  const goodTrustScore = () =>{
+  const goodTrustScore = () => {
     let i = 0;
-    for(let j = 0 ; j < members.length; j++){
-      if(members[j].trustScore >= 85){
+    for (let j = 0; j < members.length; j++) {
+      if (members[j].trustScore >= 85) {
         i++;
       }
     }
     return i;
-  }
+  };
   const getTrustScoreColor = (score: number) => {
     if (score >= 90) return "text-green-700 bg-green-100 border-green-200";
     if (score >= 80) return "text-blue-700 bg-blue-100 border-blue-200";
@@ -98,9 +117,12 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
   };
 
   // Filter and sort members
-  let filteredMembers = members.filter(member => {
-    const matchesSearch = member.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus = filterStatus === "all" || member.status.toLowerCase() === filterStatus;
+  let filteredMembers = members.filter((member) => {
+    const matchesSearch = member.name
+      .toLowerCase()
+      .includes(searchQuery.toLowerCase());
+    const matchesStatus =
+      filterStatus === "all" || member.status.toLowerCase() === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
@@ -137,7 +159,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
       setSortOrder("desc");
     }
   };
-  
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -163,14 +185,16 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">High Performers</p>
             <p className="text-3xl text-green-700 mt-1">{goodTrustScore()}</p>
-            <p className="text-xs text-gray-500 mt-1">Score {'>'} 85</p>
+            <p className="text-xs text-gray-500 mt-1">Score {">"} 85</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">Needs Attention</p>
-            <p className="text-3xl text-amber-700 mt-1">{members.length- goodTrustScore()}</p>
-            <p className="text-xs text-gray-500 mt-1">Score {'<'} 80</p>
+            <p className="text-3xl text-amber-700 mt-1">
+              {members.length - goodTrustScore()}
+            </p>
+            <p className="text-xs text-gray-500 mt-1">Score {"<"} 80</p>
           </CardContent>
         </Card>
         <Card>
@@ -187,7 +211,9 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle>All Members</CardTitle>
-              <CardDescription>Browse and manage member profiles</CardDescription>
+              <CardDescription>
+                Browse and manage member profiles
+              </CardDescription>
             </div>
             <div className="flex items-center gap-3">
               {/* Search */}
@@ -234,35 +260,55 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
             <TableHeader>
               <TableRow>
                 <TableHead>Member</TableHead>
-                <TableHead className="cursor-pointer" onClick={() => handleSort("trustScore")}>
+                <TableHead
+                  className="cursor-pointer"
+                  onClick={() => handleSort("trustScore")}
+                >
                   <div className="flex items-center gap-1">
                     Trust Score
                     {sortBy === "trustScore" && (
-                      <span className="text-xs">{sortOrder === "asc" ? "↑" : "↓"}</span>
+                      <span className="text-xs">
+                        {sortOrder === "asc" ? "↑" : "↓"}
+                      </span>
                     )}
                   </div>
                 </TableHead>
-                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("savings")}>
+                <TableHead
+                  className="cursor-pointer text-right"
+                  onClick={() => handleSort("savings")}
+                >
                   <div className="flex items-center justify-end gap-1">
                     Total Savings
                     {sortBy === "savings" && (
-                      <span className="text-xs">{sortOrder === "asc" ? "↑" : "↓"}</span>
+                      <span className="text-xs">
+                        {sortOrder === "asc" ? "↑" : "↓"}
+                      </span>
                     )}
                   </div>
                 </TableHead>
-                <TableHead className="cursor-pointer text-right" onClick={() => handleSort("loan")}>
+                <TableHead
+                  className="cursor-pointer text-right"
+                  onClick={() => handleSort("loan")}
+                >
                   <div className="flex items-center justify-end gap-1">
                     Outstanding Loan
                     {sortBy === "loan" && (
-                      <span className="text-xs">{sortOrder === "asc" ? "↑" : "↓"}</span>
+                      <span className="text-xs">
+                        {sortOrder === "asc" ? "↑" : "↓"}
+                      </span>
                     )}
                   </div>
                 </TableHead>
-                <TableHead className="cursor-pointer text-center" onClick={() => handleSort("attendance")}>
+                <TableHead
+                  className="cursor-pointer text-center"
+                  onClick={() => handleSort("attendance")}
+                >
                   <div className="flex items-center justify-center gap-1">
                     Attendance
                     {sortBy === "attendance" && (
-                      <span className="text-xs">{sortOrder === "asc" ? "↑" : "↓"}</span>
+                      <span className="text-xs">
+                        {sortOrder === "asc" ? "↑" : "↓"}
+                      </span>
                     )}
                   </div>
                 </TableHead>
@@ -272,7 +318,10 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
             </TableHeader>
             <TableBody>
               {filteredMembers.map((member) => (
-                <TableRow key={member.id} className="cursor-pointer hover:bg-gray-50">
+                <TableRow
+                  key={member.id}
+                  className="cursor-pointer hover:bg-gray-50"
+                >
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <Avatar>
@@ -282,74 +331,83 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                       </Avatar>
                       <div>
                         <p className="text-gray-900">{member.name}</p>
-                        <p className="text-xs text-gray-500">Since {member.joinedAt}</p>
+                        <p className="text-xs text-gray-500">
+                          Since {member.joinedAt}
+                        </p>
                       </div>
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={getTrustScoreColor(member.trustScore)}>
+                    <Badge
+                      variant="outline"
+                      className={getTrustScoreColor(member.trustScore)}
+                    >
                       {member.trustScore}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right text-gray-900">
                     ₹{(member.totalSavings ?? 0).toLocaleString()}
-
                   </TableCell>
                   <TableCell className="text-right">
                     {member.activeLoanId ? (
-  <span className="text-gray-900">Active</span>
-) : (
-  <span className="text-green-600">None</span>
-)}
-
+                      <span className="text-gray-900">Active</span>
+                    ) : (
+                      <span className="text-green-600">None</span>
+                    )}
                   </TableCell>
                   <TableCell className="text-center">
-                    <span className={
-                      member.attendance >= 95 
-                        ? "text-green-700" 
-                        : member.attendance >= 85 
-                        ? "text-blue-700" 
-                        : "text-amber-700"
-                    }>
+                    <span
+                      className={
+                        member.attendance >= 95
+                          ? "text-green-700"
+                          : member.attendance >= 85
+                            ? "text-blue-700"
+                            : "text-amber-700"
+                      }
+                    >
                       {member.attendance ?? 0}%
-
                     </span>
                   </TableCell>
                   <TableCell>
-                    {member.trend === "up" && <TrendingUp className="w-4 h-4 text-green-600" />}
-                    {member.trend === "down" && <TrendingDown className="w-4 h-4 text-red-600" />}
-                    {member.trend === "stable" && <Minus className="w-4 h-4 text-gray-400" />}
+                    {member.trend === "up" && (
+                      <TrendingUp className="w-4 h-4 text-green-600" />
+                    )}
+                    {member.trend === "down" && (
+                      <TrendingDown className="w-4 h-4 text-red-600" />
+                    )}
+                    {member.trend === "stable" && (
+                      <Minus className="w-4 h-4 text-gray-400" />
+                    )}
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex gap-2 justify-end">
-  {member.activeLoanId ? (
-    <Badge className="bg-green-100 text-green-700">
-      Loan Active
-    </Badge>
-  ) : member.trustScore < 60 ? (
-    <Badge className="bg-red-100 text-red-700">
-      Not Eligible
-    </Badge>
-  ) : (
-    <Button
-      size="sm"
-      className="bg-blue-600 text-white"
-      onClick={() => handleCreateLoan(member.id)}
-    >
-      Approve Loan
-    </Button>
-  )}
+                      {member.activeLoanId ? (
+                        <Badge className="bg-green-100 text-green-700">
+                          Loan Active
+                        </Badge>
+                      ) : member.trustScore < 60 ? (
+                        <Badge className="bg-red-100 text-red-700">
+                          Not Eligible
+                        </Badge>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="bg-blue-600 text-white"
+                          onClick={() => handleCreateLoan(member.id)}
+                        >
+                          Approve Loan
+                        </Button>
+                      )}
 
-  <Button
-    variant="outline"
-    size="sm"
-    onClick={() => onSelectMember(Number(member.id))}
-  >
-    <Eye className="w-4 h-4 mr-1" />
-    View
-  </Button>
-</div>
-
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onSelectMember(member.id)}
+                      >
+                        <Eye className="w-4 h-4 mr-1" />
+                        View
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
@@ -358,7 +416,9 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
 
           {filteredMembers.length === 0 && (
             <div className="text-center py-12">
-              <p className="text-gray-500">No members found matching your criteria.</p>
+              <p className="text-gray-500">
+                No members found matching your criteria.
+              </p>
             </div>
           )}
         </CardContent>
