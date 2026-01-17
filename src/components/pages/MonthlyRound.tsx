@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { addDoc, collection, serverTimestamp } from "firebase/firestore";
+import { db } from "../firebase"; // adjust path if needed
+import { onSnapshot, query, orderBy } from "firebase/firestore";
+import { useState , useEffect } from "react";
+import { useAuth } from "../../AuthContext";
 import {
   Card,
   CardContent,
@@ -30,21 +34,50 @@ export function MonthlyRound() {
     roundName: "",
     amount: "",
   });
+  const {shgId} = useAuth();
+  const activeShgId = shgId!;
 
-  const handleCreateRound = () => {
-    if (!form.roundName || !form.amount) return;
 
-    setRounds((prev) => [
-      ...prev,
+  const handleCreateRound = async () => {
+  if (!form.roundName || !form.amount) return;
+
+  try {
+    await addDoc(
+      collection(db, "ShgGroups", activeShgId, "monthlyRounds"),
       {
-        id: crypto.randomUUID(),
         roundName: form.roundName,
         amount: Number(form.amount),
-      },
-    ]);
+        createdAt: serverTimestamp(),
+      }
+    );
 
     setForm({ roundName: "", amount: "" });
-  };
+  } catch (err) {
+    console.error("Error creating round:", err);
+  }
+};
+
+useEffect(() => {
+  if (!activeShgId) return;
+
+  const q = query(
+    collection(db, "ShgGroups", activeShgId, "monthlyRounds"),
+    orderBy("createdAt", "desc")
+  );
+
+  const unsub = onSnapshot(q, (snap) => {
+    const data = snap.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    })) as Round[];
+
+    setRounds(data);
+  });
+
+  return () => unsub();
+}, [activeShgId]);
+
+
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto px-4">
