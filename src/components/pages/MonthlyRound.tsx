@@ -47,7 +47,8 @@ export function MonthlyRound() {
   };
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto px-4">
+
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
@@ -112,23 +113,27 @@ export function MonthlyRound() {
       {rounds.length === 0 ? (
         <p className="text-gray-500">No rounds created yet</p>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {rounds.map((round) => (
-            <Card
-              key={round.id}
-              className="border-gray-200 shadow-sm hover:shadow-md transition"
-            >
-              <CardHeader>
-                <CardTitle className="capitalize">
-                  {round.roundName}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="text-lg font-semibold">
-                ₹{round.amount.toLocaleString("en-IN")}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+  {rounds.map((round) => (
+    <Card
+      key={round.id}
+      className="rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition"
+    >
+      <CardContent className="p-6 space-y-2">
+        {/* Month Name */}
+        <p className="text-gray-900 font-semibold text-lg capitalize">
+          {round.roundName}
+        </p>
+
+        {/* Amount */}
+        <p className="text-teal-600 text-xl font-bold">
+          ₹{round.amount.toLocaleString("en-IN")}
+        </p>
+      </CardContent>
+    </Card>
+  ))}
+</div>
+
       )}
     </div>
   );
