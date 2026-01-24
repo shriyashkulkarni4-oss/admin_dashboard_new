@@ -11,6 +11,11 @@ import { Calendar, DollarSign, Users as UsersIcon, CheckCircle2 } from "lucide-r
 import { useAuth } from "../AuthContext";
 import { collection, doc, getDoc, getDocs } from "firebase/firestore";
 import { db } from "./firebase";
+import {
+  setDoc,
+  updateDoc,
+  serverTimestamp,
+} from "firebase/firestore";
 
 // Mock data
 // const mockMembers = [
@@ -69,10 +74,58 @@ export function LogActivityView() {
     setTransactionType("");
   };
 
-  const handleFinalizeAttendance = () => {
-    const presentCount = Object.values(attendance).filter(Boolean).length;
-    alert(`Attendance finalized for ${meetingDate}: ${presentCount}/${members.length} members present`);
-  };
+  const handleFinalizeAttendance = async () => {
+  if (!shgId) return;
+
+  // 1️⃣ Save meeting summary
+  const meetingRef = doc(
+    collection(db, "ShgGroups", shgId, "meetings")
+  );
+
+  const presentMembers = Object.entries(attendance)
+    .filter(([_, isPresent]) => isPresent)
+    .map(([name]) => name);
+
+  await setDoc(meetingRef, {
+    date: meetingDate,
+    topic: meetingTopic,
+    totalMembers: members.length,
+    presentCount: presentMembers.length,
+    createdAt: serverTimestamp(),
+  });
+
+  // 2️⃣ Fetch members ONCE
+  const membersSnap = await getDocs(
+    collection(db, "ShgGroups", shgId, "members")
+  );
+
+  // 3️⃣ Update attendance for each member
+  for (const docSnap of membersSnap.docs) {
+    const data = docSnap.data();
+    const name = data.name;
+
+    const present = attendance[name] === true;
+
+    const presentCount =
+      (data.attendancePresent ?? 0) + (present ? 1 : 0);
+    const totalCount =
+      (data.attendanceTotal ?? 0) + 1;
+
+    const percentage = Math.round(
+      (presentCount / totalCount) * 100
+    );
+
+    await updateDoc(docSnap.ref, {
+      attendancePresent: presentCount,
+      attendanceTotal: totalCount,
+      attendance: percentage, // 🔥 used in Members tab
+    });
+  }
+
+  alert("Attendance finalized successfully ✅");
+};
+
+
 
   return (
     <div className="space-y-6">

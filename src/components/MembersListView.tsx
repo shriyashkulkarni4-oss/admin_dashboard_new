@@ -78,7 +78,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
             // ✅ SAFE DEFAULTS (VERY IMPORTANT)
             totalSavings: 0,
             outstandingLoan: data.activeLoanId ? 1 : 0, // just for UI
-            attendance: 0,
+            attendance: data.attendance ?? 0,
           };
         });
 
