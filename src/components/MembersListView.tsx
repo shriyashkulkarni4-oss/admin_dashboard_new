@@ -122,7 +122,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
     const matchesStatus =
-      filterStatus === "all" || member.status.toLowerCase() === filterStatus;
+      filterStatus === "all" || member!.status!.toLowerCase() === filterStatus;
     return matchesSearch && matchesStatus;
   });
 
@@ -137,13 +137,13 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
         comparison = a.trustScore - b.trustScore;
         break;
       case "savings":
-        comparison = a.totalSavings - b.totalSavings;
+        comparison = a.totalSavings! - b.totalSavings!;
         break;
       case "loan":
-        comparison = a.outstandingLoan - b.outstandingLoan;
+        comparison = a.outstandingLoan! - b.outstandingLoan!;
         break;
       case "attendance":
-        comparison = a.attendance - b.attendance;
+        comparison = a.attendance! - b.attendance!;
         break;
       default:
         comparison = 0;
@@ -331,9 +331,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                       </Avatar>
                       <div>
                         <p className="text-gray-900">{member.name}</p>
-                        <p className="text-xs text-gray-500">
-                          Since {member.joinedAt}
-                        </p>
+                        <p className="text-xs text-gray-500">Since {member!.joinedAt}</p>
                       </div>
                     </div>
                   </TableCell>
@@ -356,15 +354,13 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
                     )}
                   </TableCell>
                   <TableCell className="text-center">
-                    <span
-                      className={
-                        member.attendance >= 95
-                          ? "text-green-700"
-                          : member.attendance >= 85
-                            ? "text-blue-700"
-                            : "text-amber-700"
-                      }
-                    >
+                    <span className={
+                      member.attendance! >= 95 
+                        ? "text-green-700" 
+                        : member.attendance! >= 85 
+                        ? "text-blue-700" 
+                        : "text-amber-700"
+                    }>
                       {member.attendance ?? 0}%
                     </span>
                   </TableCell>
