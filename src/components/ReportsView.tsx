@@ -9,8 +9,15 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { FileText, Download, FileSpreadsheet, FileJson, Calendar as CalendarIcon, TrendingUp, Users, DollarSign, PieChart } from "lucide-react";
 import { format } from "date-fns";
+import { fetchReportData } from "./reports/reportDataService";
+import { useAuth } from "../AuthContext";
+import { buildFinancialSummary } from "../components/reports/financialAggregator";
+import { generateJSONReport } from "../components/reports/jsonReport";
+import { generateExcelReport } from "../components/reports/excelReport";
+import { generatePDFReport } from "../components/reports/pdfReport";
 
 export function ReportsView() {
+  const { shgId }  = useAuth();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
     from: new Date(2025, 0, 1),
     to: new Date(2025, 10, 6),
@@ -226,6 +233,39 @@ export function ReportsView() {
                   <Download className="w-4 h-4 mr-2" />
                   Generate Report
                 </Button>
+                <Button
+                  variant="outline"
+                  onClick={async () => {
+                    const data = await fetchReportData(
+                      shgId!,
+                      'financial',
+                      dateRange.from!,
+                      dateRange.to!
+                    );
+                    let summary ;
+                    console.log("REPORT DATA:", data);
+                     if (reportType === "financial") {
+                      summary = buildFinancialSummary(data!.loans);
+                      console.log("FINANCIAL SUMMARY:", summary);
+                    }
+                    const payload = {
+                    summary: summary,
+                    loans: data!.loans,
+                  };
+
+                  // JSON
+                  //generateJSONReport(payload);
+
+                  // Excel
+                 //generateExcelReport(summary, data!.loans);
+
+                  // PDF
+                    generatePDFReport(summary, data!.loans);
+                  }}
+                >
+                  Test Fetch
+                </Button>
+
               </div>
             </div>
           </div>
