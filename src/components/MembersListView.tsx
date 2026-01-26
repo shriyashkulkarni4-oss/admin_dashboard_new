@@ -109,6 +109,17 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
     }
     return i;
   };
+  const getAverageAttendance = () => {
+  if (members.length === 0) return 0;
+
+  const total = members.reduce(
+    (sum, member) => sum + (member.attendance ?? 0),
+    0
+  );
+
+  return Math.round(total / members.length);
+};
+
   const getTrustScoreColor = (score: number) => {
     if (score >= 90) return "text-green-700 bg-green-100 border-green-200";
     if (score >= 80) return "text-blue-700 bg-blue-100 border-blue-200";
@@ -200,9 +211,12 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
         <Card>
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">Avg Attendance</p>
-            <p className="text-3xl text-blue-700 mt-1">Null</p>
+            <p className="text-3xl text-blue-700 mt-1">
+              {getAverageAttendance()}%
+            </p>
           </CardContent>
-        </Card>
+</Card>
+
       </div>
 
       {/* Filters and Search */}
