@@ -3,21 +3,14 @@ import { Badge } from "./ui/badge";
 import { TrendingUp, TrendingDown, Users, DollarSign, Wallet, Activity } from "lucide-react";
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart } from "recharts";
 import { useMembers } from "../MembersContext";
+import { collection, getDocs, query, where } from "firebase/firestore";
+import { db } from "./firebase";
+import { useAuth } from "../AuthContext";
+import { useEffect, useState } from "react";
+
 
 // Mock data for charts
-const monthlyTransactionsData = [
-  { month: "Jan", savings: 24500, loans: 45000, repayments: 18000 },
-  { month: "Feb", savings: 28000, loans: 30000, repayments: 22000 },
-  { month: "Mar", savings: 31500, loans: 60000, repayments: 25000 },
-  { month: "Apr", savings: 29000, loans: 40000, repayments: 28000 },
-  { month: "May", savings: 35000, loans: 55000, repayments: 32000 },
-  { month: "Jun", savings: 38500, loans: 35000, repayments: 35000 },
-  { month: "Jul", savings: 41000, loans: 50000, repayments: 38000 },
-  { month: "Aug", savings: 43500, loans: 45000, repayments: 40000 },
-  { month: "Sep", savings: 39000, loans: 60000, repayments: 42000 },
-  { month: "Oct", savings: 45000, loans: 40000, repayments: 45000 },
-  { month: "Nov", savings: 48000, loans: 55000, repayments: 48000 },
-];
+
 
 const memberAttendanceData = [
   { month: "Jan", attendance: 92 },
@@ -54,8 +47,170 @@ const loanRepaymentData = [
   { month: "Nov", onTime: 96, late: 3, defaulted: 1 },
 ];
 
+
 export function DashboardView() {
   const { members} = useMembers();
+   const { shgId } = useAuth();
+
+  const [totalSavings, setTotalSavings] = useState(0);
+  const [activeLoanAmount, setActiveLoanAmount] = useState(0);
+
+  useEffect(() => {
+    if (!shgId) return;
+
+    const fetchTotalSavings = async () => {
+      let total = 0;
+
+      const roundsSnap = await getDocs(
+        collection(db, "ShgGroups", shgId, "monthlyRounds")
+      );
+
+      for (const round of roundsSnap.docs) {
+        const contributionsSnap = await getDocs(
+          collection(
+            db,
+            "ShgGroups",
+            shgId,
+            "monthlyRounds",
+            round.id,
+            "contributions"
+          )
+        );
+
+        contributionsSnap.forEach((doc) => {
+          total += doc.data().amountPaid || 0;
+        });
+      }
+
+      setTotalSavings(total);
+    };
+
+    fetchTotalSavings();
+  }, [shgId]);
+
+  useEffect(() => {
+    if (!shgId) return;
+
+    const fetchActiveLoans = async () => {
+      let total = 0;
+
+      const loansSnap = await getDocs(
+        query(
+          collection(db, "ShgGroups", shgId, "loans"),
+          where("status", "==", "APPROVED")
+        )
+      );
+
+      loansSnap.forEach((doc) => {
+        total += doc.data().remainingAmount || 0;
+      });
+
+      setActiveLoanAmount(total);
+    };
+
+    fetchActiveLoans();
+  }, [shgId]);
+
+  const [monthlyChartData, setMonthlyChartData] = useState<any[]>([]);
+  const getMonthKey = (timestamp: any) => {
+  const date = timestamp.toDate();
+  return date.toLocaleString("en-US", { month: "short" });
+};
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+
+useEffect(() => {
+  if (!shgId) return;
+
+  const fetchMonthlyGraphData = async () => {
+    const monthlyMap: any = {};
+
+    // ---------------- SAVINGS ----------------
+    const roundsSnap = await getDocs(
+      collection(db, "ShgGroups", shgId, "monthlyRounds")
+    );
+
+    for (const round of roundsSnap.docs) {
+      const contribSnap = await getDocs(
+        collection(
+          db,
+          "ShgGroups",
+          shgId,
+          "monthlyRounds",
+          round.id,
+          "contributions"
+        )
+      );
+
+      contribSnap.forEach((doc) => {
+        const data = doc.data();
+        if (!data.paidAt) return;
+
+        const month = getMonthKey(data.paidAt);
+        if (!monthlyMap[month]) {
+          monthlyMap[month] = { month, savings: 0, loans: 0, repayments: 0 };
+        }
+        monthlyMap[month].savings += data.amountPaid || 0;
+      });
+    }
+
+    // ---------------- LOANS DISBURSED ----------------
+    const loansSnap = await getDocs(
+      query(
+        collection(db, "ShgGroups", shgId, "loans"),
+        where("status", "==", "APPROVED")
+      )
+    );
+
+    loansSnap.forEach((doc) => {
+      const data = doc.data();
+      if (!data.disbursedAt) return;
+
+      const month = getMonthKey(data.disbursedAt);
+      if (!monthlyMap[month]) {
+        monthlyMap[month] = { month, savings: 0, loans: 0, repayments: 0 };
+      }
+      monthlyMap[month].loans += data.amount || 0;
+    });
+
+    // ---------------- REPAYMENTS ----------------
+    for (const loan of loansSnap.docs) {
+      const repaySnap = await getDocs(
+        collection(
+          db,
+          "ShgGroups",
+          shgId,
+          "loans",
+          loan.id,
+          "repayments"
+        )
+      );
+
+      repaySnap.forEach((doc) => {
+        const data = doc.data();
+        if (!data.paidAt) return;
+
+        const month = getMonthKey(data.paidAt);
+        if (!monthlyMap[month]) {
+          monthlyMap[month] = { month, savings: 0, loans: 0, repayments: 0 };
+        }
+        monthlyMap[month].repayments += data.amount || 0;
+      });
+    }
+    const normalizedData = MONTHS.map((month) => ({
+  month,
+  savings: monthlyMap[month]?.savings || 0,
+  repayments: monthlyMap[month]?.repayments || 0,
+  loans: monthlyMap[month]?.loans || 0,
+}));
+
+setMonthlyChartData(normalizedData);
+    //setMonthlyChartData(Object.values(monthlyMap));
+  };
+
+  fetchMonthlyGraphData();
+}, [shgId]);
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -89,7 +244,8 @@ export function DashboardView() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Total Savings</p>
-                <p className="text-3xl text-green-700 mt-1">₹4.8L</p>
+                <p className="text-3xl text-green-700 mt-1">₹{totalSavings.toLocaleString("en-IN")}</p>
+
                 <div className="flex items-center gap-1 mt-2">
                   <TrendingUp className="w-4 h-4 text-green-600" />
                   <span className="text-xs text-green-600">+12% vs last month</span>
@@ -107,7 +263,8 @@ export function DashboardView() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600">Active Loans</p>
-                <p className="text-3xl text-blue-700 mt-1">₹5.5L</p>
+                <p className="text-3xl text-blue-700 mt-1">₹{activeLoanAmount.toLocaleString("en-IN")}</p>
+
                 <div className="flex items-center gap-1 mt-2">
                   <TrendingDown className="w-4 h-4 text-green-600" />
                   <span className="text-xs text-green-600">-8% repayments</span>
@@ -149,7 +306,7 @@ export function DashboardView() {
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
-              <AreaChart data={monthlyTransactionsData}>
+              <AreaChart data={monthlyChartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey="month" stroke="#6b7280" />
                 <YAxis stroke="#6b7280" />
