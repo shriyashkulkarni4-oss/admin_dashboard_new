@@ -24,6 +24,55 @@ export async function fetchReportData(
   const toTs = Timestamp.fromDate(to);
 
   switch (reportType) {
+
+case "members": {
+  const snap = await getDocs(
+    collection(db, "ShgGroups", shgID, "members")
+  );
+
+  const members = snap.docs.map(d => ({
+    id: d.id,
+    ...d.data(),
+  }));
+
+  return {
+    members,
+  };
+}
+
+case "loans": {
+  const snap = await getDocs(
+    collection(db, "ShgGroups", shgID, "loans")
+  );
+
+  const loans = snap.docs.map(d => ({
+    id: d.id,
+    ...d.data(),
+  }));
+
+  return {
+    loans,
+  };
+}
+
+
+case "analytics": {
+  const snap = await getDocs(
+    collection(db, "ShgGroups", shgID, "trustScores")
+  );
+
+  const trustScores = snap.docs.map(d => ({
+    id: d.id,
+    ...d.data(),
+  }));
+
+  return {
+    trustScores,
+  };
+}
+
+
+
     case "financial": {
     //   const txSnap = await getDocs(
     //     query(

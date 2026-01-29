@@ -15,15 +15,114 @@ import { buildFinancialSummary } from "../components/reports/financialAggregator
 import { generateJSONReport } from "../components/reports/jsonReport";
 import { generateExcelReport } from "../components/reports/excelReport";
 import { generatePDFReport } from "../components/reports/pdfReport";
+import { buildMemberSummary } from "../components/reports/memberAggregator";
+import { buildLoanPortfolioSummary } from "../components/reports/loanAggregator";
+import { buildTrustAnalyticsSummary } from "../components/reports/trustAggregator";
+
+
 
 export function ReportsView() {
   const { shgId }  = useAuth();
   const [dateRange, setDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
     from: new Date(2025, 0, 1),
     to: new Date(2025, 10, 6),
+
+    
   });
+
+  const handleGenerateReport = async () => {
+  // Basic validation
+  if (!dateRange.from || !dateRange.to) {
+    alert("Please select a valid date range");
+    return;
+  }
+
+  if (!reportType || !exportFormat) {
+    alert("Please select report type and export format");
+    return;
+  }
+
+  try {
+    setIsGenerating(true);
+
+    // 1️⃣ Fetch data
+    const data = await fetchReportData(
+      shgId!,
+      reportType,
+      dateRange.from,
+      dateRange.to
+    );
+
+    if (!data || !data.loans) {
+      alert("No data available for selected range");
+      return;
+    }
+
+    // 2️⃣ Build summary (financial only for now)
+let summary: any = null;
+let detailData: any[] = [];
+
+switch (reportType) {
+  case "financial":
+    summary = buildFinancialSummary(data.loans);
+    detailData = data.loans;
+    break;
+
+  case "members":
+    summary = buildMemberSummary(data.members || []);
+    detailData = data.members || [];
+    break;
+
+  case "loans":
+    summary = buildLoanPortfolioSummary(data.loans);
+    detailData = data.loans;
+    break;
+
+  case "analytics":
+    summary = buildTrustAnalyticsSummary(data.trustScores || []);
+    detailData = data.trustScores || [];
+    break;
+
+  default:
+    alert("Unsupported report type");
+    return;
+}
+
+
+    // 3️⃣ Export switch
+switch (exportFormat) {
+  case "pdf":
+    generatePDFReport(summary, detailData);
+    break;
+
+  case "excel":
+    generateExcelReport(summary, detailData);
+    break;
+
+  case "json":
+    generateJSONReport({
+      summary,
+      data: detailData,
+    });
+    break;
+
+  default:
+    alert("Unsupported export format");
+}
+
+  } catch (error) {
+    console.error("Report generation failed:", error);
+    alert("Failed to generate report. Please try again.");
+  } finally {
+    setIsGenerating(false);
+  }
+};
+
+  const [isGenerating, setIsGenerating] = useState(false);
   const [reportType, setReportType] = useState("financial");
   const [exportFormat, setExportFormat] = useState("pdf");
+
+
 
   const reportCategories = [
     {
@@ -229,11 +328,16 @@ export function ReportsView() {
 
               <div className="space-y-2">
                 <Label className="invisible">Action</Label>
-                <Button className="w-full bg-teal-600 hover:bg-teal-700">
-                  <Download className="w-4 h-4 mr-2" />
-                  Generate Report
-                </Button>
                 <Button
+    className="w-full bg-teal-600 hover:bg-teal-700"
+    onClick={handleGenerateReport}
+    disabled={isGenerating}
+  >
+    <Download className="w-4 h-4 mr-2" />
+    {isGenerating ? "Generating..." : "Generate Report"}
+  </Button>
+
+                {/* <Button
                   variant="outline"
                   onClick={async () => {
                     const data = await fetchReportData(
@@ -264,7 +368,8 @@ export function ReportsView() {
                   }}
                 >
                   Test Fetch
-                </Button>
+                </Button> */}
+                
 
               </div>
             </div>
