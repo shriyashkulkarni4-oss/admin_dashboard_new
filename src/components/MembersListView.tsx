@@ -57,41 +57,72 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    if (!shgId) return;
+ useEffect(() => {
+  if (!shgId) return;
 
-    const fetchMembers = async () => {
-      try {
-        const membersRef = collection(db, "ShgGroups", shgId, "members");
-        const snapshot = await getDocs(membersRef);
+  const fetchMembersWithSavings = async () => {
+    try {
+      // 1️⃣ Fetch members
+      const membersSnap = await getDocs(
+        collection(db, "ShgGroups", shgId, "members")
+      );
 
-        const list: Member[] = snapshot.docs.map((doc) => {
-          const data = doc.data();
+      // 2️⃣ Fetch rounds
+      const roundsSnap = await getDocs(
+        collection(db, "ShgGroups", shgId, "monthlyRounds")
+      );
 
-          return {
-            id: doc.id,
-            name: data.name ?? "Unknown",
-            trustScore: data.trustScore ?? 0,
-            status: data.status ?? "ACTIVE",
-            activeLoanId: data.activeLoanId ?? null,
+      // 3️⃣ Build savings map
+      const savingsMap: Record<string, number> = {};
 
-            // ✅ SAFE DEFAULTS (VERY IMPORTANT)
-            totalSavings: 0,
-            outstandingLoan: data.activeLoanId ? 1 : 0, // just for UI
-            attendance: data.attendance ?? 0,
-          };
+      for (const roundDoc of roundsSnap.docs) {
+        const contributionsSnap = await getDocs(
+          collection(
+            db,
+            "ShgGroups",
+            shgId,
+            "monthlyRounds",
+            roundDoc.id,
+            "contributions"
+          )
+        );
+
+        contributionsSnap.forEach((contribDoc) => {
+          const data = contribDoc.data();
+          const memberId = contribDoc.id;
+
+          savingsMap[memberId] =
+            (savingsMap[memberId] || 0) + (data.amountPaid || 0);
         });
-
-        setMembers(list);
-      } catch (err) {
-        console.error("Failed to fetch members:", err);
-      } finally {
-        setLoading(false);
       }
-    };
 
-    fetchMembers();
-  }, [shgId]);
+      // 4️⃣ Attach savings to members
+      const list: Member[] = membersSnap.docs.map((doc) => {
+        const data = doc.data();
+
+        return {
+          id: doc.id,
+          name: data.name ?? "Unknown",
+          trustScore: data.trustScore ?? 0,
+          status: data.status ?? "ACTIVE",
+          activeLoanId: data.activeLoanId ?? null,
+          totalSavings: savingsMap[doc.id] || 0,
+          attendance: data.attendance ?? 0,
+        };
+      });
+
+      setMembers(list);
+    } catch (err) {
+      console.error("Failed to fetch members:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchMembersWithSavings();
+}, [shgId]);
+
+
 
   const getInitials = (name: string) => {
     return name

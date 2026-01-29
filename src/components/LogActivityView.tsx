@@ -23,13 +23,7 @@ import {
 //   "Priya Patel", "Meera Gupta", "Kavita Singh", "Sunita Rao"
 // ];
 
-const recentTransactions = [
-  { id: 1, member: "Sita Devi", type: "Savings", amount: "₹500", date: "2025-11-05", status: "Immutable" },
-  { id: 2, member: "Lakshmi Reddy", type: "Loan Repayment", amount: "₹1,200", date: "2025-11-05", status: "Immutable" },
-  { id: 3, member: "Radha Krishna", type: "Savings", amount: "₹800", date: "2025-11-04", status: "Immutable" },
-  { id: 4, member: "Anjali Sharma", type: "Loan Disbursed", amount: "₹15,000", date: "2025-11-04", status: "Immutable" },
-  { id: 5, member: "Priya Patel", type: "Loan Repayment", amount: "₹2,500", date: "2025-11-03", status: "Immutable" },
-];
+
 
 export function LogActivityView() {
   const [selectedMember, setSelectedMember] = useState("");
@@ -40,8 +34,15 @@ export function LogActivityView() {
   const [meetingTopic, setMeetingTopic] = useState("");
   const [attendance, setAttendance] = useState<Record<string, boolean>>({});
   const { shgId } = useAuth();
-  const [members, setMembers] = useState<string[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
   const [shgName, setShgName] = useState<string>("");
+  const [recentTransactions, setRecentTransactions] = useState<any[]>([]);
+  
+    interface Member {
+      id: string;
+       name: string;
+      }
+
   
     useEffect(() => {
       if (!shgId) return;
@@ -59,12 +60,65 @@ export function LogActivityView() {
         );
 
         setMembers(
-          snap.docs.map(doc => doc.data().name)
-        );
+            snap.docs.map(doc => ({
+              id: doc.id,              // UID
+              name: doc.data().name,   // Member name
+            }))
+);
       };
 
       fetchMembers();
     }, [shgId]);
+
+    useEffect(() => {
+  if (!shgId) return;
+
+  const fetchRecentMonthlyPayments = async () => {
+    const roundsSnap = await getDocs(
+      collection(db, "ShgGroups", shgId, "monthlyRounds")
+    );
+
+    let allPayments: any[] = [];
+
+    for (const roundDoc of roundsSnap.docs) {
+      const contribSnap = await getDocs(
+        collection(
+          db,
+          "ShgGroups",
+          shgId,
+          "monthlyRounds",
+          roundDoc.id,
+          "contributions"
+        )
+      );
+
+      contribSnap.forEach((c) => {
+        const data = c.data();
+        allPayments.push({
+          id: c.id,
+          memberId: c.id,
+          round: roundDoc.id,
+          amount: data.amountPaid,
+          date: data.paidAt?.toDate(),
+        });
+      });
+    }
+
+    // Sort by latest
+    allPayments.sort((a, b) => b.date - a.date);
+
+    // Keep only last 5
+    setRecentTransactions(allPayments.slice(0, 5));
+  };
+
+  fetchRecentMonthlyPayments();
+}, [shgId]);
+
+const getMemberName = (uid: string) => {
+  const member = members.find((m: any) => m.id === uid);
+  return member ? member.name : "Member";
+};
+
 
   const handleRecordTransaction = () => {
     // Transaction recording logic
@@ -126,7 +180,6 @@ export function LogActivityView() {
 };
 
 
-
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -164,10 +217,10 @@ export function LogActivityView() {
                     </SelectTrigger>
                     <SelectContent>
                       {members.map((member) => (
-                        <SelectItem key={member} value={member}>
-                          {member}
-                        </SelectItem>
-                      ))}
+                      <SelectItem key={member.id} value={member.id}>
+                        {member.name}
+                      </SelectItem>
+                    ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -262,21 +315,21 @@ export function LogActivityView() {
                   </TableHeader>
                   <TableBody>
                     {members.map((member) => (
-                      <TableRow key={member}>
-                        <TableCell>{member}</TableCell>
+                      <TableRow key={member.id}>
+                        <TableCell>{member.name}</TableCell>
                         <TableCell className="text-right">
                           <Checkbox
-                            checked={attendance[member] === true}
+                            checked={attendance[member.id] === true}
                             onCheckedChange={(checked: boolean) =>
-                              setAttendance({ ...attendance, [member]: checked === true })
+                              setAttendance({ ...attendance, [member.id]: checked === true })
                             }
                           />
                         </TableCell>
                         <TableCell className="text-right">
                           <Checkbox
-                            checked={attendance[member] === false}
+                            checked={attendance[member.id] === false}
                             onCheckedChange={(checked: boolean) =>
-                              setAttendance({ ...attendance, [member]: checked ? false : true })
+                              setAttendance({ ...attendance, [member.id]: checked ? false : true })
                             }
                           />
                         </TableCell>
@@ -306,23 +359,37 @@ export function LogActivityView() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {recentTransactions.map((txn) => (
-                  <div key={txn.id} className="pb-4 border-b last:border-0">
-                    <div className="flex items-start justify-between mb-2">
-                      <div>
-                        <p className="text-sm text-gray-900">{txn.member}</p>
-                        <p className="text-xs text-gray-500">{txn.type}</p>
-                      </div>
-                      <Badge variant="secondary" className="bg-green-100 text-green-800 border-green-200">
-                        {txn.status}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-teal-700">{txn.amount}</span>
-                      <span className="text-gray-500">{txn.date}</span>
-                    </div>
-                  </div>
-                ))}
+                {recentTransactions.length === 0 ? (
+  <p className="text-sm text-gray-500">No recent payments</p>
+) : (
+  recentTransactions.map((txn) => (
+    <div key={txn.id} className="pb-4 border-b last:border-0">
+      <div className="flex items-start justify-between mb-2">
+        <div>
+          <p className="text-sm text-gray-900">
+            {getMemberName(txn.memberId)}
+          </p>
+          <p className="text-xs text-gray-500">
+            Monthly Round Payment
+          </p>
+        </div>
+        <Badge className="bg-green-100 text-green-800">
+          Paid
+        </Badge>
+      </div>
+
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-teal-700">
+          ₹{txn.amount}
+        </span>
+        <span className="text-gray-500">
+          {txn.date?.toLocaleDateString()}
+        </span>
+      </div>
+    </div>
+  ))
+)}
+
               </div>
             </CardContent>
           </Card>
