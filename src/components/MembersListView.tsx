@@ -134,7 +134,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
   const goodTrustScore = () => {
     let i = 0;
     for (let j = 0; j < members.length; j++) {
-      if (members[j].trustScore >= 85) {
+      if (members[j].trustScore > 50) {
         i++;
       }
     }
@@ -227,7 +227,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
           <CardContent className="pt-6">
             <p className="text-sm text-gray-600">High Performers</p>
             <p className="text-3xl text-green-700 mt-1">{goodTrustScore()}</p>
-            <p className="text-xs text-gray-500 mt-1">Score {">"} 85</p>
+            <p className="text-xs text-gray-500 mt-1">Score {">"} 50</p>
           </CardContent>
         </Card>
         <Card>
@@ -236,7 +236,7 @@ export function MembersListView({ onSelectMember }: MembersListViewProps) {
             <p className="text-3xl text-amber-700 mt-1">
               {members.length - goodTrustScore()}
             </p>
-            <p className="text-xs text-gray-500 mt-1">Score {"<"} 80</p>
+            <p className="text-xs text-gray-500 mt-1">Score {"<"} 50</p>
           </CardContent>
         </Card>
         <Card>
