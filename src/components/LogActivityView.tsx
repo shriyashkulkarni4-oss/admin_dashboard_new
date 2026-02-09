@@ -225,9 +225,8 @@ const getMemberName = (uid: string) => {
   // 3️⃣ Update attendance for each member
   for (const docSnap of membersSnap.docs) {
     const data = docSnap.data();
-    const name = data.name;
-
-    const present = attendance[name] === true;
+    const memberId = docSnap.id;
+const present = attendance[memberId] === true;
 
     const presentCount =
       (data.attendancePresent ?? 0) + (present ? 1 : 0);
